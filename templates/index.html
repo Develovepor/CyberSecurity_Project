@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🛡️ Malicious URL/Email Detector</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+            padding: 40px;
+            max-width: 900px;
+            width: 100%;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            color: #2d3748;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .header p {
+            color: #4a5568;
+            font-size: 1.1rem;
+            opacity: 0.8;
+        }
+
+        .input-section {
+            background: #f7fafc;
+            border-radius: 16px;
+            padding: 30px;
+            margin-bottom: 30px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #2d3748;
+            font-size: 1rem;
+        }
+
+        .input-wrapper {
+            position: relative;
+        }
+
+        .input-field {
+            width: 100%;
+            padding: 16px 20px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .type-selector {
+            display: flex;
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .radio-option {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 20px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: white;
+            flex: 1;
+            justify-content: center;
+        }
+
+        .radio-option:hover {
+            border-color: #667eea;
+            background: rgba(102, 126, 234, 0.05);
+        }
+
+        .radio-option.selected {
+            border-color: #667eea;
+            background: #667eea;
+            color: white;
+        }
+
+        .radio-option input[type="radio"] {
+            display: none;
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+        }
+
+        .submit-btn:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            display: none;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid transparent;
+            border-top: 2px solid white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .result-section {
+            display: none;
+            background: #f7fafc;
+            border-radius: 16px;
+            padding: 30px;
+            margin-top: 30px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .result-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .result-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        .result-icon.safe {
+            background: #48bb78;
+            color: white;
+        }
+
+        .result-icon.malicious {
+            background: #f56565;
+            color: white;
+        }
+
+        .result-title {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: #2d3748;
+        }
+
+        .result-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .detail-card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            text-align: center;
+        }
+
+        .detail-label {
+            font-size: 0.9rem;
+            color: #4a5568;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .detail-value {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #2d3748;
+        }
+
+        .confidence-bar {
+            width: 100%;
+            height: 8px;
+            background: #e2e8f0;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #48bb78, #38a169);
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+
+        .error-message {
+            display: none;
+            background: #fed7d7;
+            color: #c53030;
+            padding: 16px;
+            border-radius: 12px;
+            margin-top: 20px;
+            border: 1px solid #feb2b2;
+        }
+
+        .batch-section {
+            margin-top: 30px;
+            padding-top: 30px;
+            border-top: 2px solid #e2e8f0;
+        }
+
+        .batch-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 15px;
+        }
+
+        .batch-input {
+            width: 100%;
+            min-height: 150px;
+            padding: 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 14px;
+            resize: vertical;
+        }
+
+        .batch-results {
+            display: none;
+            margin-top: 20px;
+        }
+
+        .batch-result-item {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 4px solid #e2e8f0;
+        }
+
+        .batch-result-item.safe {
+            border-left-color: #48bb78;
+        }
+
+        .batch-result-item.malicious {
+            border-left-color: #f56565;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .type-selector {
+                flex-direction: column;
+            }
+
+            .result-details {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🛡️ Malicious Detector</h1>
+            <p>Advanced AI-powered detection for malicious URLs and emails</p>
+        </div>
+
+        <div class="input-section">
+            <form id="detectionForm">
+                <div class="form-group">
+                    <label for="inputText">Enter URL or Email to Analyze</label>
+                    <div class="input-wrapper">
+                        <input 
+                            type="text" 
+                            id="inputText" 
+                            class="input-field" 
+                            placeholder="e.g., https://example.com or user@domain.com"
+                            required
+                        >
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Select Input Type</label>
+                    <div class="type-selector">
+                        <div class="radio-option" data-type="url">
+                            <input type="radio" name="inputType" value="url" id="urlType">
+                            <span>🔗 URL</span>
+                        </div>
+                        <div class="radio-option" data-type="email">
+                            <input type="radio" name="inputType" value="email" id="emailType">
+                            <span>✉️ Email</span>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="submit-btn">
+                    <span class="btn-text">Analyze Security</span>
+                    <div class="loading">
+                        <div class="spinner"></div>
+                    </div>
+                </button>
+            </form>
+        </div>
+
+        <div id="resultSection" class="result-section">
+            <div class="result-header">
+                <div id="resultIcon" class="result-icon">
+                    <span id="iconText">✓</span>
+                </div>
+                <div>
+                    <div id="resultTitle" class="result-title">Analysis Complete</div>
+                    <div id="resultInput" style="color: #4a5568; margin-top: 5px;"></div>
+                </div>
+            </div>
+
+            <div class="result-details">
+                <div class="detail-card">
+                    <div class="detail-label">Overall Status</div>
+                    <div id="overallStatus" class="detail-value">SAFE</div>
+                </div>
+                <div class="detail-card">
+                    <div class="detail-label">Confidence</div>
+                    <div id="confidenceScore" class="detail-value">95%</div>
+                    <div class="confidence-bar">
+                        <div id="confidenceFill" class="confidence-fill" style="width: 95%;"></div>
+                    </div>
+                </div>
+                <div class="detail-card">
+                    <div class="detail-label">Ensemble Model</div>
+                    <div id="ensembleScore" class="detail-value">0.15</div>
+                </div>
+                <div class="detail-card">
+                    <div class="detail-label">Deep Learning</div>
+                    <div id="dlScore" class="detail-value">0.12</div>
+                </div>
+                <div class="detail-card">
+                    <div class="detail-label">Hybrid Model</div>
+                    <div id="hybridScore" class="detail-value">0.10</div>
+                </div>
+                <div class="detail-card">
+                    <div class="detail-label">Final Probability</div>
+                    <div id="finalProb" class="detail-value">0.13</div>
+                </div>
+            </div>
+        </div>
+
+        <div id="errorMessage" class="error-message">
+            <strong>Error:</strong> <span id="errorText"></span>
+        </div>
+
+        <div class="batch-section">
+            <div class="batch-title">🔄 Batch Analysis</div>
+            <p style="color: #4a5568; margin-bottom: 15px;">
+                Enter multiple URLs/emails (one per line) for batch analysis:
+            </p>
+            <textarea 
+                id="batchInput" 
+                class="batch-input" 
+                placeholder="https://example1.com&#10;user@domain.com&#10;https://suspicious-site.tk&#10;..."
+            ></textarea>
+            <button type="button" id="batchAnalyze" class="submit-btn" style="margin-top: 15px;">
+                <span class="btn-text">Analyze Batch</span>
+                <div class="loading">
+                    <div class="spinner"></div>
+                </div>
+            </button>
+            
+            <div id="batchResults" class="batch-results">
+                <h4 style="margin-bottom: 15px;">Batch Results:</h4>
+                <div id="batchResultsList"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class MaliciousDetector {
+            constructor() {
+                this.initializeEventListeners();
+                this.autoDetectType();
+            }
+
+            initializeEventListeners() {
+                const form = document.getElementById('detectionForm');
+                const inputText = document.getElementById('inputText');
+                const typeOptions = document.querySelectorAll('.radio-option');
+                const batchAnalyze = document.getElementById('batchAnalyze');
+
+                form.addEventListener('submit', (e) => this.handleSubmit(e));
+                inputText.addEventListener('input', () => this.autoDetectType());
+                batchAnalyze.addEventListener('click', () => this.handleBatchAnalysis());
+
+                typeOptions.forEach(option => {
+                    option.addEventListener('click', (e) => this.selectType(e));
+                });
+            }
+
+            selectType(e) {
+                const option = e.currentTarget;
+                const type = option.dataset.type;
+                
+                // Update visual selection
+                document.querySelectorAll('.radio-option').forEach(opt => 
+                    opt.classList.remove('selected')
+                );
+                option.classList.add('selected');
+                
+                // Update radio button
+                document.getElementById(type + 'Type').checked = true;
+            }
+
+            autoDetectType() {
+                const input = document.getElementById('inputText').value.trim();
+                
+                if (!input) return;
+
+                let detectedType = null;
+                
+                if (input.includes('@') && input.split('@').length === 2) {
+                    detectedType = 'email';
+                } else if (input.startsWith('http://') || input.startsWith('https://') || 
+                          input.includes('.') && !input.includes('@')) {
+                    detectedType = 'url';
+                }
+
+                if (detectedType) {
+                    const option = document.querySelector(`[data-type="${detectedType}"]`);
+                    if (option) {
+                        this.selectType({ currentTarget: option });
+                    }
+                }
+            }
+
+            async handleSubmit(e) {
+                e.preventDefault();
+                
+                const inputText = document.getElementById('inputText').value.trim();
+                const selectedType = document.querySelector('input[name="inputType"]:checked');
+                
+                if (!selectedType) {
+                    this.showError('Please select input type (URL or Email)');
+                    return;
+                }
+
+                if (!inputText) {
+                    this.showError('Please enter a URL or email to analyze');
+                    return;
+                }
+
+                this.showLoading(true);
+                this.hideError();
+                this.hideResults();
+
+                try {
+                    const result = await this.analyzeSingle(inputText, selectedType.value);
+                    this.displayResults(result);
+                } catch (error) {
+                    this.showError(error.message);
+                } finally {
+                    this.showLoading(false);
+                }
+            }
+
+            async handleBatchAnalysis() {
+                const batchInput = document.getElementById('batchInput').value.trim();
+                
+                if (!batchInput) {
+                    this.showError('Please enter URLs/emails for batch analysis');
+                    return;
+                }
+
+                const lines = batchInput.split('\n').filter(line => line.trim());
+                if (lines.length === 0) {
+                    this.showError('No valid inputs found');
+                    return;
+                }
+
+                this.showBatchLoading(true);
+                this.hideError();
+
+                try {
+                    const inputs = lines.map(line => {
+                        const trimmed = line.trim();
+                        let type = 'url';
+                        
+                        if (trimmed.includes('@') && trimmed.split('@').length === 2) {
+                            type = 'email';
+                        }
+                        
+                        return { input: trimmed, type: type };
+                    });
+
+                    const results = await this.analyzeBatch(inputs);
+                    this.displayBatchResults(results);
+                } catch (error) {
+                    this.showError(error.message);
+                } finally {
+                    this.showBatchLoading(false);
+                }
+            }
+
+            async analyzeSingle(input, type) {
+                const response = await fetch('/api/predict', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ input, type })
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || 'Analysis failed');
+                }
+
+                return await response.json();
+            }
+
+            async analyzeBatch(inputs) {
+                const response = await fetch('/api/batch_predict', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ inputs })
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || 'Batch analysis failed');
+                }
+
+                return await response.json();
+            }
+
+            displayResults(result) {
+                const isMalicious = result.prediction === 1;
+                
+                // Update result icon and title
+                const resultIcon = document.getElementById('resultIcon');
+                const iconText = document.getElementById('iconText');
+                const resultTitle = document.getElementById('resultTitle');
+                const resultInput = document.getElementById('resultInput');
+
+                if (isMalicious) {
+                    resultIcon.className = 'result-icon malicious';
+                    iconText.textContent = '⚠️';
+                    resultTitle.textContent = 'MALICIOUS DETECTED';
+                } else {
+                    resultIcon.className = 'result-icon safe';
+                    iconText.textContent = '✅';
+                    resultTitle.textContent = 'SAFE';
+                }
+
+                resultInput.textContent = result.input;
+
+                // Update detail cards
+                document.getElementById('overallStatus').textContent = result.status;
+                document.getElementById('confidenceScore').textContent = Math.round(result.confidence * 100) + '%';
+                document.getElementById('ensembleScore').textContent = result.ensemble_prob.toFixed(3);
+                document.getElementById('dlScore').textContent = result.dl_prob.toFixed(3);
+                document.getElementById('hybridScore').textContent = result.hybrid_prob.toFixed(3);
+                document.getElementById('finalProb').textContent = result.probability.toFixed(3);
+
+                // Update confidence bar
+                const confidenceFill = document.getElementById('confidenceFill');
+                confidenceFill.style.width = (result.confidence * 100) + '%';
+
+                // Show results
+                document.getElementById('resultSection').style.display = 'block';
+            }
+
+            displayBatchResults(data) {
+                const resultsContainer = document.getElementById('batchResultsList');
+                const batchResults = document.getElementById('batchResults');
+                
+                resultsContainer.innerHTML = '';
+
+                data.results.forEach((result, index) => {
+                    const item = document.createElement('div');
+                    item.className = 'batch-result-item';
+                    
+                    if (result.error) {
+                        item.innerHTML = `
+                            <div style="color: #c53030; font-weight: 600;">Error:</div>
+                            <div>${result.error}</div>
+                        `;
+                    } else {
+                        const isMalicious = result.prediction === 1;
+                        item.className += isMalicious ? ' malicious' : ' safe';
+                        
+                        item.innerHTML = `
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <div>
+                                    <div style="font-weight: 600; margin-bottom: 5px;">
+                                        ${isMalicious ? '⚠️ MALICIOUS' : '✅ SAFE'}
+                                    </div>
+                                    <div style="color: #4a5568; font-size: 0.9em;">${result.input}</div>
+                                </div>
+                                <div style="text-align: right;">
+                                    <div style="font-weight: 600;">${Math.round(result.confidence * 100)}%</div>
+                                    <div style="font-size: 0.8em; color: #4a5568;">Confidence</div>
+                                </div>
+                            </div>
+                        `;
+                    }
+                    
+                    resultsContainer.appendChild(item);
+                });
+
+                batchResults.style.display = 'block';
+            }
+
+            showLoading(show) {
+                const button = document.querySelector('.submit-btn');
+                const btnText = button.querySelector('.btn-text');
+                const loading = button.querySelector('.loading');
+
+                if (show) {
+                    button.disabled = true;
+                    btnText.style.opacity = '0';
+                    loading.style.display = 'block';
+                } else {
+                    button.disabled = false;
+                    btnText.style.opacity = '1';
+                    loading.style.display = 'none';
+                }
+            }
+
+            showBatchLoading(show) {
+                const button = document.getElementById('batchAnalyze');
+                const btnText = button.querySelector('.btn-text');
+                const loading = button.querySelector('.loading');
+
+                if (show) {
+                    button.disabled = true;
+                    btnText.style.opacity = '0';
+                    loading.style.display = 'block';
+                } else {
+                    button.disabled = false;
+                    btnText.style.opacity = '1';
+                    loading.style.display = 'none';
+                }
+            }
+
+            showError(message) {
+                const errorMessage = document.getElementById('errorMessage');
+                const errorText = document.getElementById('errorText');
+                
+                errorText.textContent = message;
+                errorMessage.style.display = 'block';
+                
+                // Auto hide after 5 seconds
+                setTimeout(() => this.hideError(), 5000);
+            }
+
+            hideError() {
+                document.getElementById('errorMessage').style.display = 'none';
+            }
+
+            hideResults() {
+                document.getElementById('resultSection').style.display = 'none';
+            }
+
+            showResults() {
+                document.getElementById('resultSection').style.display = 'block';
+            }
+        }
+
+        // Initialize the detector when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            new MaliciousDetector();
+            
+            // Add some sample data on load
+            const examples = [
+                'https://www.google.com',
+                'http://suspicious-bank.tk/login/verify',
+                'john.doe@gmail.com',
+                'urgent-winner@free-money.gq'
+            ];
+            
+            // Add click handlers for examples
+            const inputField = document.getElementById('inputText');
+            
+            // Create example buttons
+            const examplesDiv = document.createElement('div');
+            examplesDiv.style.cssText = 'margin-top: 15px; display: flex; flex-wrap: wrap; gap: 10px;';
+            examplesDiv.innerHTML = '<div style="width: 100%; font-size: 0.9rem; color: #4a5568; margin-bottom: 5px;">Quick Examples:</div>';
+            
+            examples.forEach(example => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = example;
+                btn.style.cssText = `
+                    padding: 6px 12px; 
+                    background: #e2e8f0; 
+                    border: none; 
+                    border-radius: 6px; 
+                    font-size: 0.8rem; 
+                    cursor: pointer;
+                    transition: all 0.2s ease;
+                `;
+                
+                btn.addEventListener('click', () => {
+                    inputField.value = example;
+                    inputField.dispatchEvent(new Event('input'));
+                });
+                
+                btn.addEventListener('mouseenter', () => {
+                    btn.style.background = '#cbd5e0';
+                });
+                
+                btn.addEventListener('mouseleave', () => {
+                    btn.style.background = '#e2e8f0';
+                });
+                
+                examplesDiv.appendChild(btn);
+            });
+            
+            // Add examples after the input field
+            const inputWrapper = document.querySelector('.input-wrapper');
+            inputWrapper.parentNode.appendChild(examplesDiv);
+        });
+    </script>
+</body>
+</html>
